@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Configuration
-GITHUB_REPO="DEIN_USERNAME/cheatlib"
+GITHUB_REPO="Kiwilus/cheatlib"
 INSTALL_DIR="${PREFIX:-$HOME/.local}"
 
 echo "Installing cheatlib..."
