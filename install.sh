@@ -3,9 +3,10 @@ set -euo pipefail
 
 # Configuration
 GITHUB_REPO="Kiwilus/cheatlib"
-INSTALL_DIR="${PREFIX:-$HOME/.local}"
 
-echo "Installing cheatlib..."
+INSTALL_DIR="${PREFIX:-$PWD}"
+
+echo "Installing cheatlib to $INSTALL_DIR..."
 
 # Check OS
 if [[ "$(uname -s)" != "Linux" ]]; then
