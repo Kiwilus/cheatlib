@@ -1,0 +1,6 @@
+scripts/
+.cache/
+build/
+test.cpp/
+test
+test.cpp
