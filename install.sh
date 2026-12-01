@@ -4,7 +4,8 @@ set -euo pipefail
 # Configuration
 GITHUB_REPO="Kiwilus/cheatlib"
 
-INSTALL_DIR="${PREFIX:-$PWD}"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)"
+INSTALL_DIR="${PREFIX:-$SCRIPT_DIR}"
 
 echo "Installing cheatlib to $INSTALL_DIR..."
 
