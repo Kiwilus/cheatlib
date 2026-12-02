@@ -195,45 +195,42 @@ namespace CheatLib
         std::thread freezeThread;
     }
 
-    namespace detail
+    void StartFreeze(
+        pid_t pid,
+        uintptr_t address,
+        const void* data,
+        size_t size,
+        int intervalMs)
     {
-        void StartFreeze(
-            pid_t pid,
-            uintptr_t address,
-            const void* data,
-            size_t size,
-            int intervalMs)
+        if (freezeRunning)
         {
-            if (freezeRunning)
-            {
-                freezeRunning = false;
-                if (freezeThread.joinable())
-                    freezeThread.join();
-            }
-
-            std::vector<unsigned char> buffer(
-                static_cast<const unsigned char*>(data),
-                static_cast<const unsigned char*>(data) + size
-            );
-
-            freezeRunning = true;
-
-            freezeThread = std::thread([pid, address, buffer, intervalMs]()
-            {
-                while (freezeRunning)
-                {
-                    WriteProcessMemory(
-                        pid,
-                        address,
-                        buffer.data(),
-                        buffer.size()
-                    );
-                    std::this_thread::sleep_for(
-                        std::chrono::milliseconds(intervalMs)
-                    );
-                }
-            });
+            freezeRunning = false;
+            if (freezeThread.joinable())
+                freezeThread.join();
         }
+
+        std::vector<unsigned char> buffer(
+            static_cast<const unsigned char*>(data),
+            static_cast<const unsigned char*>(data) + size
+        );
+
+        freezeRunning = true;
+
+        freezeThread = std::thread([pid, address, buffer, intervalMs]()
+        {
+            while (freezeRunning)
+            {
+                WriteProcessMemory(
+                    pid,
+                    address,
+                    buffer.data(),
+                    buffer.size()
+                );
+                std::this_thread::sleep_for(
+                    std::chrono::milliseconds(intervalMs)
+                );
+            }
+        });
     }
 
     void StopFreeze()
