@@ -1,225 +1,32 @@
-cheatlib - manual guide
-=======================
+CheatLib - Manual
+=================
 
-If you read this, you probably ran the installation script and installed
-cheatlib into your project.
+Installed Files:
 
-cheatlib is a small C++ library for Linux, with functions to write cheats or different modifications in memory.
+After installation, these files are added:
 
-All public functions live in the namespace CheatLib.
+include/cheatlib.hpp
+    Header file containing all functions and examples.
 
+src/cheatlib.cpp
+    Contains the function implementations.
 
-Files after install
--------------------
-  include/cheatlib.hpp   - header (include this in your project)
-  src/cheatlib.cpp       - implementation (compile and link this with your project)
-  MANUAL.txt             - this manual
+MANUAL.txt
+    This manual.
 
-Cheatlib functions
----------
+How to Use:
 
-1) GetProcessID
+Include the header in your C++ project:
 
-  pid_t GetProcessID(const char* processName);
+#include "cheatlib.hpp"
 
-  Finds a running process by the name shown in /proc/<pid>/comm
-  (usually the short executable name, not the full path).
+Compile cheatlib.cpp together with your project.
 
-  Parameters:
-    processName  - null-terminated process name, e.g. "main"
+Documentation:
 
-  Returns:
-    The process ID (pid) if found, otherwise 0.
+For information about each function, open:
 
-  Example:
-    pid_t pid = CheatLib::GetProcessID("main");
-    if (pid == 0) {
-        // process not found
-    }
+include/cheatlib.hpp
 
-
-2) GetModuleBaseAddress
-
-  uintptr_t GetModuleBaseAddress(const char* moduleName, pid_t pid);
-
-  Looks up the base address of a loaded module (or the main executable)
-  by scanning /proc/<pid>/maps for a line that contains moduleName.
-
-  Parameters:
-    moduleName  - substring to search for in maps (e.g. "mygame" or "libfoo.so")
-    pid         - target process ID
-
-  Returns:
-    Base address of the first matching mapping, or 0 on failure
-    (process gone, no permission, name not found, ...).
-
-  Example:
-    uintptr_t base = CheatLib::GetModuleBaseAddress("mygame", pid);
-
-
-3) GetPointerAddress
-
-  uintptr_t GetPointerAddress(
-      pid_t pid,
-      uintptr_t gameBaseAddr,
-      uintptr_t address,
-      const std::vector<uintptr_t>& offsets
-  );
-
-  Resolves a multi-level pointer chain:
-
-    start at (gameBaseAddr + address)
-    read pointer
-    for each offset except the last: add offset, read next pointer
-    add the last offset (no extra read)
-
-  Parameters:
-    pid           - target process ID
-    gameBaseAddr  - module/base address (often from GetModuleBaseAddress)
-    address       - static offset from that base to the first pointer
-    offsets       - list of offsets; must not be empty
-
-  Returns:
-    Final resolved address, or 0 if the chain is empty or any read fails.
-
-  Example:
-    std::vector<uintptr_t> offsets = { 0x10, 0x20, 0x8 };
-    uintptr_t addr = CheatLib::GetPointerAddress(pid, base, 0x123456, offsets);
-
-
-4) WriteProcessMemory
-
-  bool WriteProcessMemory(
-      pid_t processId,
-      uintptr_t address,
-      const void* buffer,
-      size_t size
-  );
-
-  Writes raw bytes into the target process using process_vm_writev.
-
-  Parameters:
-    processId  - target process ID
-    address    - destination address in the target process
-    buffer     - pointer to local data to write
-    size       - number of bytes to write
-
-  Returns:
-    true if all bytes were written, false otherwise
-    (invalid args, no permission, bad address, ...).
-
-  Example:
-    int health = 100;
-    bool ok = CheatLib::WriteProcessMemory(pid, addr, &health, sizeof(health));
-
-
-5) ReadProcessMemory
-
-  bool ReadProcessMemory(
-      pid_t processId,
-      uintptr_t address,
-      void* buffer,
-      size_t size
-  );
-
-  Reads raw bytes from the target process using process_vm_readv.
-
-  Parameters:
-    processId  - target process ID
-    address    - source address in the target process
-    buffer     - local buffer that receives the data
-    size       - number of bytes to read
-
-  Returns:
-    true if all bytes were read, false otherwise.
-
-  Example:
-    int health = 0;
-    if (CheatLib::ReadProcessMemory(pid, addr, &health, sizeof(health))) {
-        // use health
-    }
-
-
-6) FreezeMemory
-
-  template<typename T>
-  void FreezeMemory(
-      pid_t pid,
-      uintptr_t address,
-      T value,
-      int intervalMs = 10
-  );
-
-  Keeps writing the same value to an address in a background thread,
-  on a fixed interval (default every 10 ms). Useful when the target
-  program constantly overwrites the value.
-
-  Parameters:
-    pid         - target process ID
-    address     - address to keep writing
-    value       - value of type T to write repeatedly
-    intervalMs  - delay between writes in milliseconds (default: 10)
-
-  Notes:
-    - Only one freeze is active at a time.
-    - Calling FreezeMemory again stops the previous freeze first.
-    - The value is copied; later changes to your local variable do not
-      affect the running freeze.
-    - Link with -pthread.
-
-  Example:
-    CheatLib::FreezeMemory(pid, addr, 999);       // int, every 10 ms
-    CheatLib::FreezeMemory(pid, addr, 999.0f, 5); // float, every 5 ms
-
-
-7) StopFreeze
-
-  void StopFreeze();
-
-  Stops the background freeze thread (if any) and waits until it has
-  fully exited.
-
-  Example:
-    CheatLib::StopFreeze();
-
-
-Minimal example
----------------
-  #include <cheatlib.hpp>
-  #include <iostream>
-  #include <vector>
-
-  int main()
-  {
-
-      pid_t pid = CheatLib::GetProcessID("main");
-      if (pid == 0) {
-          std::cerr << "process not found\n";
-          return 1;
-      }
-
-      uintptr_t base = CheatLib::GetModuleBaseAddress("main", pid);
-      if (base == 0) {
-          std::cerr << "module not found\n";
-          return 1;
-      }
-
-      std::vector<uintptr_t> offsets = { 0x10, 0x20, 0x8 };
-      uintptr_t addr = CheatLib::GetPointerAddress(pid, base, 0x123456, offsets);
-      if (addr == 0) {
-          std::cerr << "pointer chain failed\n";
-          return 1;
-      }
-
-      int value = 999;
-      if (!WriteProcessMemory(pid, addr, &value, sizeof(value))) {
-          std::cerr << "write failed (permissions?)\n";
-          return 1;
-      }
-
-      CheatLib::FreezeMemory(pid, addr, 999, 10);
-      // ... later ...
-      CheatLib::StopFreeze();
-
-      return 0;
-  }
+It contains descriptions, parameters, return values
+and examples for every function.

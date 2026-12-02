@@ -53,6 +53,27 @@ namespace CheatLib
         return 0;
     }
 
+    std::string GetProcessName(pid_t pid)
+    {
+        if (pid <= 0)
+            return "";
+
+        std::string commPath =
+            "/proc/" + std::to_string(pid) + "/comm";
+
+        std::ifstream file(commPath);
+
+        if (!file.is_open())
+            return "";
+
+        std::string processName;
+
+        if (std::getline(file, processName))
+            return processName;
+
+        return "";
+    }
+
     uintptr_t GetModuleBaseAddress(const char* moduleName, pid_t pid)
     {
         uintptr_t baseAddress = 0;
